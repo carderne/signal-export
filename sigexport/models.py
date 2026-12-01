@@ -115,7 +115,7 @@ Reaction = namedtuple("Reaction", ["name", "emoji"])
 
 def is_image(p: str) -> bool:
     suffix = p.split(".")
-    return len(suffix) > 1 and suffix[-1] in [
+    return len(suffix) > 1 and suffix[-1].lower() in [
         "png",
         "jpg",
         "jpeg",
@@ -130,7 +130,7 @@ def is_image(p: str) -> bool:
 
 def is_audio(p: str) -> bool:
     suffix = p.split(".")
-    return len(suffix) > 1 and suffix[-1] in [
+    return len(suffix) > 1 and suffix[-1].lower() in [
         "m4a",
         "aac",
         "mp3",
@@ -143,7 +143,7 @@ def is_audio(p: str) -> bool:
 
 def is_video(p: str) -> bool:
     suffix = p.split(".")
-    return len(suffix) > 1 and suffix[-1] in [
+    return len(suffix) > 1 and suffix[-1].lower() in [
         "mp4",
         "mov",
         "mkv",

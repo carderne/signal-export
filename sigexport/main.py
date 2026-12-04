@@ -5,7 +5,7 @@ from pathlib import Path
 
 from typer import Argument, Context, Exit, Option, colors, run, secho
 
-from sigexport import create, data, files, html, logging, merge, utils
+from sigexport import create, data, files, sightml, siglogging, merge, utils
 from sigexport.export_channel_metadata import export_channel_metadata
 
 OptionalPath = Path | None
@@ -100,7 +100,7 @@ def main(
 
         sigexport ~/outputdir --start 2025-01-15T12:30:00+02:00 --end 2025-03-15T12:30:00+02:00
     """
-    logging.verbose = verbose
+    siglogging.verbose = verbose
 
     if not any((dest, list_chats)):
         secho(ctx.get_help())
@@ -198,7 +198,7 @@ def main(
         paginate = int(1e20)
 
     if html_output:
-        html.prep_html(dest)
+        sightml.prep_html(dest)
     for key, messages in chat_dict.items():
         name = contacts[key].name
         # some contact names are None
@@ -227,7 +227,7 @@ def main(
                 if js_f:
                     print(msg.dict_str(), file=js_f)
             if ht_f:
-                ht = html.create_html(
+                ht = sightml.create_html(
                     name=title,
                     messages=messages,
                     msgs_per_page=paginate,

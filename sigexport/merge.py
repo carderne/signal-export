@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 from sigexport import files, models, utils
-from sigexport.logging import log
+from sigexport.siglogging import log
 
 
 def lines_to_msgs(lines: list[str]) -> list[models.MergeMessage]:

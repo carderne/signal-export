@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 from typer import secho
 
 from sigexport import models, templates
-from sigexport.logging import log
+from sigexport.siglogging import log
 
 ASSETS = ("style.css", "chat.js")
 

@@ -8,7 +8,7 @@ from sqlcipher3 import dbapi2
 from typer import Exit, colors, secho
 
 from sigexport import crypto, files, models, utils
-from sigexport.logging import log
+from sigexport.siglogging import log
 
 
 def _call_history(json_loaded: dict, call_directions: dict[str, dict]) -> dict | None:

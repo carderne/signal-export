@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 from sigexport import models, utils
-from sigexport.logging import log
+from sigexport.siglogging import log
 
 
 def _format_call(call_history: dict[str, Any] | None) -> str:

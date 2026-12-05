@@ -183,14 +183,14 @@ class Message:
 
         if len(self.reactions) > 0:
             reactions = [f"{r.name}: {r.emoji}" for r in self.reactions]
-            body = body + "\n(- " + ", ".join(reactions) + " -)"
+            body = body.strip() + "\n(- " + ", ".join(reactions) + " -)"
 
         if self.sticker:
             sticker_path = self.sticker.get_path()
             if sticker_path:
                 body += f"[{self.sticker.label}](../{sticker_path})  "
             else:
-                body = body + "\n(( " + self.sticker.label + " ))"
+                body = body.strip() + "\n(( " + self.sticker.label + " ))"
 
         for att in self.attachments:
             if att.missing_kind is not None:
@@ -200,7 +200,7 @@ class Message:
                 body += "!"
             body += f"[{att.name}](./{att.path})  "
 
-        return f"[{date_str}] {self.sender}: {self.quote}{body}\n"
+        return f"[{date_str}] {self.sender}: {self.quote}{body.strip()}\n"
 
     def comp(self: Message) -> tuple[datetime, str, str]:
         date = self.date.replace(second=0, microsecond=0)

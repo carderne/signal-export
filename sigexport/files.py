@@ -12,7 +12,7 @@ from sqlcipher3 import dbapi2
 from typer import colors, secho
 
 from sigexport import models
-from sigexport.logging import log
+from sigexport.siglogging import log
 
 CIPHER_KEY_SIZE = 32
 IV_SIZE = AES.block_size

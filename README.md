@@ -4,9 +4,13 @@
 
 Export chats from the [Signal](https://www.signal.org/) [Desktop app](https://www.signal.org/download/) to Markdown and HTML files with attachments. Each chat is exported as an individual .md/.html file and the attachments for each are stored in a separate folder. Attachments are linked from the Markdown files and displayed in the HTML (pictures, videos, voice notes).
 
-Currently this seems to be the only way to get chat history out of Signal!
-
 Adapted from [mattsta/signal-backup](https://github.com/mattsta/signal-backup), which I suspect will be hard to get working now.
+
+## Built-in Signal Desktop export
+
+Recent versions of Signal Desktop also include a built-in export option. If its output meets your needs, it may be simpler than reading the local database and does not require this tool.
+
+`signal-export` remains useful when you want per-chat Markdown or HTML files, selected chats, and the attachment handling described above. It reads the Signal Desktop database directly; encrypted local backups are not supported as an input source.
 
 ## Example
 

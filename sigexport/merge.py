@@ -1,4 +1,5 @@
 import datetime
+import io
 import re
 import shutil
 from pathlib import Path
@@ -23,6 +24,15 @@ def lines_to_msgs(lines: list[str]) -> list[models.MergeMessage]:
     return msgs
 
 
+def exported_comp(msg: models.Message) -> tuple[datetime.datetime, str, str]:
+    """Comparison key of a new message as it reads back from an exported Markdown."""
+    lines = io.StringIO(msg.to_md(), newline=None).readlines()
+    try:
+        return lines_to_msgs(lines)[0].to_message().comp()
+    except (IndexError, ValueError):  # doesn't parse back
+        return msg.comp()
+
+
 def merge_chat(new: list[models.Message], path_old: Path) -> list[models.Message]:
     """Merge new and old chat markdowns."""
     with path_old.open(encoding="utf-8") as f:
@@ -43,9 +53,12 @@ def merge_chat(new: list[models.Message], path_old: Path) -> list[models.Message
     except IndexError:
         log("\t\tNo new messages for this conversation")
 
-    # get rid of duplicates
-    msg_dict = {m.comp(): m for m in old_msgs + new}
-    merged = list(msg_dict.values())
+    # get rid of old messages that are also in the new ones
+    # Markdown doesn't round-trip (e.g. quotes end up in the body), so also compare
+    # with how the new messages would read back.
+    seen = {m.comp() for m in new} | {exported_comp(m) for m in new}
+    old_only = {m.comp(): m for m in old_msgs if m.comp() not in seen}
+    merged = [*old_only.values(), *new]
 
     def get_date(val: models.Message) -> datetime.datetime:
         return val.date

@@ -100,3 +100,30 @@ def test_merge_keeps_all_new_messages_from_the_same_minute(tmp_path: Path) -> No
             print(msg.to_md(), file=f)
 
     assert merge.merge_chat(messages, old_md) == messages
+
+
+def test_merge_keeps_old_attachment_with_parentheses(tmp_path: Path) -> None:
+    attachments = [
+        models.Attachment(name, f"media/{name}")
+        for name in ("photo_(1).jpg", "notes.pdf")
+    ]
+    message = models.Message(
+        date=datetime(2026, 1, 1, 12, 0),
+        sender="Alice",
+        body="look  ",
+        quote="",
+        sticker=None,
+        reactions=[],
+        attachments=attachments,
+    )
+    old_md = tmp_path / "chat.md"
+    with old_md.open("w", encoding="utf-8") as f:
+        print(message.to_md(), file=f)
+
+    [merged] = merge.merge_chat([], old_md)
+
+    assert merged.body.strip() == "look"
+    assert [(a.name, a.path) for a in merged.attachments] == [
+        ("photo_(1).jpg", "./media/photo_(1).jpg"),
+        ("notes.pdf", "./media/notes.pdf"),
+    ]

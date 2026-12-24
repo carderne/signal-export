@@ -255,7 +255,8 @@ class MergeMessage:
             quote = "".join(m_quote)
         body = re.sub(p_quote, "", body)
 
-        p_attachments = r"!{0,1}\[(.*?)\]\((.*?)\)"
+        # the path has no whitespace, but it may contain parentheses
+        p_attachments = r"!{0,1}\[(.*?)\]\((\S*)\)"
         m_attachments = re.findall(p_attachments, self.body)
         attachments = []
         if m_attachments:

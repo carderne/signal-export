@@ -140,10 +140,27 @@ def main(
         secho(" | ".join(names))
         raise Exit()
 
+    # The conversation with your own account is Signal's "Note to Self"; it
+    # usually has no name and would otherwise land in the shared "None" folder.
+    # Mark it so your own reactions read "Me" rather than the folder name.
+    if owner is not None:
+        owner.name = "Note to Self"
+        owner.is_owner = True
+
+    # --chats matches names as shown in Signal, so pick those contacts before
+    # fix_names turns their names into folder names.
+    selected = None
+    if chats:
+        chats_list = chats.split(",")
+        selected = [k for k, c in contacts.items() if c.name in chats_list]
+
+    contacts = utils.fix_names(contacts)
+
     if channel_members_only:
-        export_channel_metadata(
-            dest, contacts, owner, chats.split(",") if chats else None
-        )
+        include_chats = None
+        if selected is not None:
+            include_chats = [contacts[k].name or k for k in selected]
+        export_channel_metadata(dest, contacts, owner, include_chats)
         raise Exit()
 
     if not convos:
@@ -161,15 +178,6 @@ def main(
             f"Output folder '{dest}' already exists, didn't do anything!", fg=colors.RED
         )
         raise Exit()
-
-    # The conversation with your own account is Signal's "Note to Self"; it
-    # usually has no name and would otherwise land in the shared "None" folder.
-    # Mark it so your own reactions read "Me" rather than the folder name.
-    if owner is not None:
-        owner.name = "Note to Self"
-        owner.is_owner = True
-
-    contacts = utils.fix_names(contacts)
 
     if stickers:
         secho("Exporting stickers")

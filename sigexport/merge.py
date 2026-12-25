@@ -33,6 +33,15 @@ def exported_comp(msg: models.Message) -> tuple[datetime.datetime, str, str]:
         return msg.comp()
 
 
+def old_key(msg: models.Message) -> tuple[object, ...]:
+    """Key for dropping repeats within the old export.
+
+    Photos and stickers sent in the same minute have the same (empty) body, so
+    `comp()` alone can't tell them apart. Each merge adds a "./" to the paths.
+    """
+    return (msg.comp(), tuple(Path(att.path) for att in msg.attachments))
+
+
 def merge_chat(new: list[models.Message], path_old: Path) -> list[models.Message]:
     """Merge new and old chat markdowns."""
     with path_old.open(encoding="utf-8") as f:
@@ -57,7 +66,7 @@ def merge_chat(new: list[models.Message], path_old: Path) -> list[models.Message
     # Markdown doesn't round-trip (e.g. quotes end up in the body), so also compare
     # with how the new messages would read back.
     seen = {m.comp() for m in new} | {exported_comp(m) for m in new}
-    old_only = {m.comp(): m for m in old_msgs if m.comp() not in seen}
+    old_only = {old_key(m): m for m in old_msgs if m.comp() not in seen}
     merged = [*old_only.values(), *new]
 
     def get_date(val: models.Message) -> datetime.datetime:

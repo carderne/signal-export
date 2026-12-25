@@ -127,3 +127,44 @@ def test_merge_keeps_old_attachment_with_parentheses(tmp_path: Path) -> None:
         ("photo_(1).jpg", "./media/photo_(1).jpg"),
         ("notes.pdf", "./media/notes.pdf"),
     ]
+
+
+def test_merge_keeps_old_attachments_from_the_same_minute(tmp_path: Path) -> None:
+    def message(second: int, attachment: models.Attachment) -> models.Message:
+        return models.Message(
+            date=datetime(2026, 1, 1, 12, 0, second),
+            sender="Alice",
+            body="  ",
+            quote="",
+            sticker=None,
+            reactions=[],
+            attachments=[attachment],
+        )
+
+    messages = [
+        message(1, models.Attachment("a.jpg", "media/a.jpg")),
+        message(2, models.Attachment("b.jpg", "media/b.jpg")),
+        # an exported sticker, as it reads back from Markdown
+        message(3, models.Attachment("x", "../exported_stickers/pack/1.webp")),
+        message(4, models.Attachment("x", "../exported_stickers/pack/2.webp")),
+    ]
+    old_md = tmp_path / "chat.md"
+    with old_md.open("w", encoding="utf-8") as f:
+        for msg in messages:
+            print(msg.to_md(), file=f)
+
+    merged = merge.merge_chat([], old_md)
+
+    assert [msg.date for msg in merged] == [msg.date for msg in messages]
+
+
+def test_merge_drops_repeated_attachment_in_old_export(tmp_path: Path) -> None:
+    # a reply with a photo that an earlier merge wrote twice
+    old_md = tmp_path / "chat.md"
+    old_md.write_text(
+        "[2026-01-01 12:00:05] Alice: \n\n> where?\n\n![a.jpg](./media/a.jpg)\n\n"
+        "[2026-01-01 12:00:05] Alice: > where?\n\n![a.jpg](././media/a.jpg)\n\n",
+        encoding="utf-8",
+    )
+
+    assert len(merge.merge_chat([], old_md)) == 1

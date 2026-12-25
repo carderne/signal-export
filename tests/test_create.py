@@ -1,3 +1,9 @@
+import re
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+import pytest
+
 from sigexport import create, models
 
 
@@ -84,3 +90,20 @@ def test_unexported_file_attachment_gets_generic_placeholder() -> None:
 
 def test_no_placeholder_when_message_had_no_attachments() -> None:
     assert build(raw(body="plain")).attachments == []
+
+
+@pytest.mark.parametrize(
+    "file_name",
+    [
+        "Screenshot at 5.00.00\u202fPM.png",  # macOS puts U+202F before AM/PM
+        "invoice #12.pdf",
+        "a%20b.png",
+        "50% off.png",
+        "übung.png",
+    ],
+)
+def test_attachment_link_points_to_the_file(file_name: str) -> None:
+    msg = build(raw(has_attachments=True, attachments=[{"fileName": file_name}]))
+    link = urlsplit(msg.attachments[0].path)
+    assert not re.search(r"\s", link.path)
+    assert Path(unquote(link.path)) == Path("media") / file_name

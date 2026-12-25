@@ -244,3 +244,45 @@ def test_toggling_nicknames_keeps_folder_stable(tmp_path: Path) -> None:
     utils.fix_names(contacts, pinned=pins)
     assert contacts["c1"].name == "Nocturnal"  # folder held stable
     assert contacts["c1"].display == "KC"  # display follows the current run
+
+
+def _photo_msg(second: int, name: str, mid: str) -> models.Message:
+    """A text-less photo message, like a burst of photos sent in one minute."""
+    return models.Message(
+        date=datetime(2024, 6, 1, 12, 0, second),
+        sender="Alice",
+        body="",
+        quote="",
+        sticker=None,
+        reactions=[],
+        attachments=[models.Attachment(name=name, path=f"media/{name}")],
+        id=mid,
+    )
+
+
+def test_update_keeps_same_minute_photos_by_id() -> None:
+    """Burst-sent photos share a minute and have empty bodies. --update works
+    from data.json, which keeps each message's unique id, so (unlike the
+    minute-precision markdown --old path) they never collide and get dropped."""
+    import json
+
+    new = [
+        _photo_msg(0, "a.jpg", "m1"),
+        _photo_msg(0, "b.jpg", "m2"),
+        _photo_msg(0, "c.jpg", "m3"),
+    ]
+    assert len(update.merge_messages([], new)) == 3
+    # and they survive an archive round-trip (data.json -> from_dict -> merge)
+    archived = [models.Message.from_dict(json.loads(m.dict_str())) for m in new]
+    assert len(update.merge_messages(archived, [])) == 3
+
+
+def test_update_fallback_keeps_same_minute_photos_by_timestamp() -> None:
+    """Old id-less archives still keep same-minute photos apart: the fallback
+    key uses the full-precision timestamp, not a minute-truncated one."""
+    msgs = [
+        _photo_msg(1, "a.jpg", ""),
+        _photo_msg(2, "b.jpg", ""),
+        _photo_msg(3, "c.jpg", ""),
+    ]
+    assert len(update.merge_messages(msgs, [])) == 3

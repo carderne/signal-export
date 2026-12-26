@@ -154,13 +154,17 @@ def main(
         chats_list = chats.split(",")
         selected = [k for k, c in contacts.items() if c.name in chats_list]
 
+    # fix_names turns names into folder names; --chat-members still writes the
+    # names as shown in Signal inside its files.
+    real_names = {k: c.name for k, c in contacts.items()}
+
     contacts = utils.fix_names(contacts)
 
     if channel_members_only:
         include_chats = None
         if selected is not None:
             include_chats = [contacts[k].name or k for k in selected]
-        export_channel_metadata(dest, contacts, owner, include_chats)
+        export_channel_metadata(dest, contacts, owner, include_chats, real_names)
         raise Exit()
 
     if not convos:

@@ -15,14 +15,22 @@ def export_channel_metadata(
     contacts: Contacts,
     owner: Contact | None,
     include_chats: list[str] | None = None,
+    real_names: dict[str, str | None] | None = None,
 ) -> None:
     """for each channel, write two files containing information about that group's membership:
     "meta.json": a JSON object with member information
     "members.csv": a flattened table of the info in meta.json, with one row per group member
+
+    Folders use each contact's ``name`` (the export's folder name), while the
+    names written inside the files come from ``real_names`` (contact id to the
+    name as shown in Signal), falling back to ``name`` where there is none.
     """
 
     owner_name = owner.profile_name if owner else None
     owner_service_id = owner.serviceId if owner else None
+
+    def label(contact: Contact) -> str | None:
+        return (real_names or {}).get(contact.id) or contact.name
 
     contacts_by_serviceId = {c.serviceId: c for c in contacts.values()}
     all_groups = [g for g in contacts.values() if g.is_group]
@@ -37,11 +45,11 @@ def export_channel_metadata(
         members = [contacts_by_serviceId[m] for m in c.members] if c.members else []
         member_entries: list[dict[str, Any]] = [
             {
-                "name": member.name,
+                "name": label(member),
                 "display_name": member.profile_name,
                 "number": member.number,
                 "other_groups": [
-                    g.name
+                    label(g)
                     for g in all_groups
                     # if the other group has this member too
                     if member.serviceId in (g.members or [])
@@ -54,7 +62,7 @@ def export_channel_metadata(
             for member in members
         ]
         group_meta: dict[str, Any] = {
-            "name": name,
+            "name": label(c) or name,
             "exported_by": owner_name,
             "exported_on": datetime.now().isoformat(),
             "members": member_entries,

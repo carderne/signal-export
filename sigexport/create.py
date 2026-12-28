@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote as url_quote
 
 from sigexport import models, utils
 from sigexport.logging import log
@@ -136,8 +137,9 @@ def create_message(
     for att in msg.attachments:
         file_name = att["fileName"]
         path = Path("media") / file_name
-        path = Path(re.sub(r"\s", "%20", str(path)))
-        attachments.append(models.Attachment(name=file_name, path=str(path)))
+        # Escape what would end or change the link: whitespace, "#" and "%"
+        link = re.sub(r"[\s#%]", lambda m: url_quote(m.group()), str(path))
+        attachments.append(models.Attachment(name=file_name, path=link))
 
     # The message had attachments but none reached the export (e.g.
     # --no-attachments, or a newer DB that keeps them in a table we skipped).

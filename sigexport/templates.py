@@ -118,6 +118,8 @@ video = """
 <video controls preload=metadata playsinline src="{src}"></video>
 """
 
+link = "<a href='{url}' target='_blank'>{url}</a>"
+
 file_link = """
 <a class=file href="{src}" target="_blank" rel="noopener">
     <span aria-hidden=true>&#128206;</span>

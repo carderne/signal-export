@@ -102,6 +102,24 @@ def test_merge_keeps_all_new_messages_from_the_same_minute(tmp_path: Path) -> No
     assert merge.merge_chat(messages, old_md) == messages
 
 
+def test_merge_keeps_old_attachment_with_unicode_space() -> None:
+    """Exports from before 2025 kept the U+202F of macOS screenshots in the path."""
+    name = "Screenshot_at_3.45\u202fPM_(2).png"
+    lines = [
+        "[2024-06-01 15:46:00] Alice: look  "
+        f"![{name}](./media/{name})  [notes.pdf](./media/notes.pdf)\n"
+    ]
+
+    [message] = merge.lines_to_msgs(lines)
+    merged = message.to_message()
+
+    assert merged.body.strip() == "look"
+    assert [(a.name, a.path) for a in merged.attachments] == [
+        (name, f"./media/{name}"),
+        ("notes.pdf", "./media/notes.pdf"),
+    ]
+
+
 def test_merge_keeps_old_attachment_with_parentheses(tmp_path: Path) -> None:
     attachments = [
         models.Attachment(name, f"media/{name}")

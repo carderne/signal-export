@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import pytest
+from bs4 import BeautifulSoup
 from sigexport import html, models
 
 
@@ -98,6 +100,59 @@ def test_link_at_end_of_message_does_not_swallow_closing_tag() -> None:
     out = html.create_html("Chat", [msg(body="look https://example.com")])
     assert 'href="https://example.com"' in out
     assert "&lt;/p&gt;" not in out
+
+
+def shown(body: str) -> str:
+    """The text of a message as a browser shows it, without the indentation."""
+    text = html.text_to_html(body).replace("<br>", "\n")
+    return BeautifulSoup(text, "html.parser").get_text()
+
+
+def test_line_breaks_are_kept() -> None:
+    out = html.create_html("Chat", [msg(body="Shopping:\nmilk\neggs\n\nThanks  ")])
+    assert out.count("<br/>") == 4
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "see you at <place to be decided> tonight",
+        "#family dinner",
+        "5. is the last one",
+        "2*3*4 and __init__",
+        "AT&T &amp; co",
+        "- one\n- two",
+        "    indented",
+        ">_< oh no",
+        "[1]: https://example.com",
+    ],
+)
+def test_text_is_shown_as_typed(body: str) -> None:
+    """Signal has no Markdown or HTML, so nothing may be interpreted or dropped."""
+    assert shown(body) == body.strip()
+    assert html.text_to_html(body).startswith("<p>")
+
+
+@pytest.mark.parametrize(
+    ("body", "url"),
+    [
+        ("<https://example.com/a>", "https://example.com/a"),
+        ("https://example.com/?a=1&b=2", "https://example.com/?a=1&b=2"),
+        ("https://example.com/it's", "https://example.com/it's"),
+        ("https://example.com/_a_/*b*", "https://example.com/_a_/*b*"),
+        ("https://example.com/a\nhttps://example.com/b", "https://example.com/a"),
+    ],
+)
+def test_links_point_to_the_typed_address(body: str, url: str) -> None:
+    link = BeautifulSoup(html.text_to_html(body), "html.parser").a
+    assert link is not None
+    assert link["href"] == link.text == url
+
+
+def test_quote_from_older_export_stays_a_quote() -> None:
+    """Merged messages (--old) carry their quote in the body."""
+    out = html.text_to_html("\n> first\n> second\n\nanswer  ")
+    assert out == "<blockquote>first<br>second</blockquote><p>answer</p>"
 
 
 def test_deleted_message_shows_placeholder_not_blank() -> None:

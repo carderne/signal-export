@@ -4,10 +4,10 @@ import shutil
 from datetime import date as date_type
 from datetime import timedelta
 from html import escape
+from itertools import groupby
 from pathlib import Path
 from urllib.parse import unquote
 
-import markdown
 from bs4 import BeautifulSoup
 from typer import secho
 
@@ -19,9 +19,8 @@ ASSETS = ("style.css", "chat.js")
 # messages closer together than this from the same sender get grouped
 GROUP_WINDOW = timedelta(minutes=5)
 
-# body is already HTML here, so stop at '<' to avoid swallowing the tags
-# Markdown emitted (e.g. a trailing </p>) into the href (see #225)
-URL_PATTERN = re.compile(r"(https{0,1}://[^\s<]*)")
+# '<' and '>' are never part of a link, but people put them around one
+URL_PATTERN = re.compile(r"(https?://[^\s<>]*)")
 
 # label and icon for each kind of attachment we couldn't include in the export
 MISSING_LABELS = {
@@ -94,17 +93,30 @@ def make_pager(page_num: int, last_page: int) -> str:
     )
 
 
+def text_to_html(text: str) -> str:
+    """Convert the text of a message to HTML that reads just as it was typed.
+
+    Signal messages are plain text, so nothing in them is Markdown or HTML. Only
+    lines starting with "> " become a blockquote: this is how the quotes in
+    messages merged from an older export (--old) read back.
+    """
+    html = ""
+    lines = text.strip().split("\n")
+    for quoted, group in groupby(lines, lambda li: li.startswith("> ") or li == ">"):
+        block = "\n".join(li[2:] if quoted else li for li in group).strip()
+        if not block:
+            continue
+        # split() puts the links at the odd positions
+        parts = [escape(part) for part in URL_PATTERN.split(block)]
+        parts[1::2] = [templates.link.format(url=url) for url in parts[1::2]]
+        tag = "blockquote" if quoted else "p"
+        html += f"<{tag}>{''.join(parts)}</{tag}>".replace("\n", "<br>")
+    return html
+
+
 def make_body(msg: models.Message, fid: str, media_dir: Path | None) -> str:
     """Render the message body, with attachments and stickers appended."""
-    body = msg.body
-    try:
-        body = markdown.Markdown().convert(body)
-    except RecursionError:
-        log(f"Maximum recursion on message {body}, not converted")
-
-    body = re.sub(URL_PATTERN, r"<a href='\1' target='_blank'>\1</a> ", body)
-
-    soup = BeautifulSoup(body, "html.parser")
+    soup = BeautifulSoup(text_to_html(msg.body), "html.parser")
     for i, att in enumerate(msg.attachments):
         path = att.path
         src = f"./{path}"

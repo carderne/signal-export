@@ -255,8 +255,9 @@ class MergeMessage:
             quote = "".join(m_quote)
         body = re.sub(p_quote, "", body)
 
-        # the path has no whitespace, but it may contain parentheses
-        p_attachments = r"!{0,1}\[(.*?)\]\((\S*)\)"
+        # the path has no whitespace, but it may contain parentheses. Exports from
+        # before 2025 kept some whitespace, like the U+202F in macOS screenshots.
+        p_attachments = r"!{0,1}\[(.*?)\]\((\S*|\./media/[^\[\]\n]*)\)"
         m_attachments = re.findall(p_attachments, self.body)
         attachments = []
         if m_attachments:
